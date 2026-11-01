@@ -28,7 +28,7 @@ class GiggyClientTests(unittest.TestCase):
 
     def _check_create(self, mode="batch", idempotency_key=None):
         response = Response(b"audio")
-        with patch("giggy.client.urlopen", return_value=response) as mocked:
+        with patch("giggy._connection.Connection.open", return_value=response) as mocked:
             result = self.client.speech.create(
                 text="hello", voice_id="voice", mode=mode,
                 idempotency_key=idempotency_key,
@@ -55,7 +55,7 @@ class GiggyClientTests(unittest.TestCase):
 
     def test_streaming_request_has_no_idempotency_header_and_closes(self):
         response = Response(b"pcm")
-        with patch("giggy.client.urlopen", return_value=response) as mocked:
+        with patch("giggy._connection.Connection.open", return_value=response) as mocked:
             with self.client.speech.stream(text="hello", voice_id="voice") as body:
                 self.assertEqual(body.read(), b"pcm")
             req = mocked.call_args.args[0]
@@ -65,7 +65,7 @@ class GiggyClientTests(unittest.TestCase):
 
     def test_http_400_raises_structured_error(self):
         error = HTTPError("url", 400, "bad request", {}, BytesIO(b"invalid"))
-        with patch("giggy.client.urlopen", side_effect=error):
+        with patch("giggy._connection.Connection.open", side_effect=error):
             with self.assertRaises(GiggyAPIError) as raised:
                 self.client.speech.create(text="hello", voice_id="voice")
         self.assertEqual(raised.exception.status_code, 400)
@@ -83,7 +83,7 @@ class GiggyClientTests(unittest.TestCase):
             captured["body"] = b"".join(request.data)
             return Response(json.dumps({"generation": {"generation_uuid": generation_id, "status": "queued"}}).encode())
 
-        with patch("giggy.client.urlopen", side_effect=respond):
+        with patch("giggy._connection.Connection.open", side_effect=respond):
             admission = self.client.transcriptions.submit(
                 path, mode="fast", language="en", client_request_id=generation_id,
             )
@@ -105,7 +105,7 @@ class GiggyClientTests(unittest.TestCase):
                 }}).encode())
             return Response(b'{"text":"hello","languages":["English"]}')
 
-        with patch("giggy.client.urlopen", side_effect=respond):
+        with patch("giggy._connection.Connection.open", side_effect=respond):
             result = self.client.transcriptions.result(generation_id)
         self.assertEqual(result["text"], "hello")
         self.assertEqual(requests[0].get_header("Xi-api-key"), "test-key")
@@ -120,7 +120,7 @@ class GiggyClientTests(unittest.TestCase):
             Response(json.dumps({"generation": {"generation_uuid": generation_id, "status": "completed", "result": {"url": "https://example.test/transcript.json"}}}).encode()),
             Response(b'{"text":"ready"}'),
         ])
-        with patch("giggy.client.urlopen", side_effect=lambda request, timeout: next(responses)) as opened, patch("giggy.client.time.sleep") as slept:
+        with patch("giggy._connection.Connection.open", side_effect=lambda request, timeout: next(responses)) as opened, patch("giggy.client.time.sleep") as slept:
             result = self.client.transcriptions.transcribe("pyproject.toml", poll_interval=0.1)
         self.assertEqual(result["text"], "ready")
         self.assertEqual(opened.call_count, 5)
@@ -140,7 +140,7 @@ class GiggyClientTests(unittest.TestCase):
         response = Response(b'event: transcript_chunk\r\ndata: {"text":"one","replace":true}\r\n\r\nevent: transcript_chunk\r\ndata: {"text":"one two","replace":true}\r\n\r\n')
         response.status = 200
         response.headers = {"content-type": "text/event-stream"}
-        with patch("giggy.client.urlopen", return_value=response):
+        with patch("giggy._connection.Connection.open", return_value=response):
             with self.client.transcriptions.stream(path) as events:
                 items = list(events)
         self.assertEqual([item[1]["text"] for item in items], ["one", "one two"])

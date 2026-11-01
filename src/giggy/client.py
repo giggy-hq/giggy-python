@@ -9,12 +9,13 @@ from typing import BinaryIO, Literal, TypeAlias, TypedDict, cast
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.parse import urlsplit, urlunsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request
 from uuid import RFC_4122, UUID, uuid4
 
 from websockets.sync.client import connect
 
 from .errors import GiggyAPIError
+from ._connection import Connection
 
 class MicrophoneReady(TypedDict, total=False):
     generation_uuid: str
@@ -46,9 +47,10 @@ TranscriptionEvent: TypeAlias = (
 )
 
 class Speech:
-    def __init__(self, *, api_key: str, base_url: str) -> None:
+    def __init__(self, *, api_key: str, base_url: str, connection: Connection) -> None:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
+        self._connection = connection
 
     def _request(
         self,
@@ -89,7 +91,7 @@ class Speech:
             method="POST",
         )
         try:
-            return urlopen(request, timeout=120)
+            return self._connection.open(request, timeout=120)
         except HTTPError as error:
             body = error.read().decode("utf-8", errors="replace")
             raise GiggyAPIError(error.code, body) from error
@@ -138,9 +140,10 @@ class Speech:
 
 
 class Transcriptions:
-    def __init__(self, *, api_key: str, base_url: str) -> None:
+    def __init__(self, *, api_key: str, base_url: str, connection: Connection) -> None:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
+        self._connection = connection
         self._live_sessions = {}
 
     def _upload(self, audio_path: str | Path, *, mode: str, language: str | None,
@@ -171,7 +174,7 @@ class Transcriptions:
                 method="POST",
             )
             try:
-                return urlopen(request, timeout=timeout)
+                return self._connection.open(request, timeout=timeout)
             except HTTPError as error:
                 raise GiggyAPIError(error.code, error.read().decode("utf-8", errors="replace")) from error
 
@@ -230,7 +233,7 @@ class Transcriptions:
         request = Request(self._base_url + "/generations/" + generation_uuid,
                           headers={"xi-api-key": self._api_key})
         try:
-            with urlopen(request, timeout=timeout) as response:
+            with self._connection.open(request, timeout=timeout) as response:
                 payload = json.load(response)
         except HTTPError as error:
             raise GiggyAPIError(error.code, error.read().decode("utf-8", errors="replace")) from error
@@ -254,7 +257,7 @@ class Transcriptions:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("Transcript retrieval timed out")
-            with urlopen(Request(url), timeout=remaining) as response:
+            with self._connection.open(Request(url), timeout=remaining) as response:
                 transcript = json.load(response)
         except HTTPError as error:
             raise GiggyAPIError(error.code, error.read().decode("utf-8", errors="replace")) from error
@@ -415,5 +418,21 @@ class Giggy:
     ) -> None:
         if not api_key.strip():
             raise ValueError("api_key must not be empty")
-        self.speech = Speech(api_key=api_key, base_url=base_url)
-        self.transcriptions = Transcriptions(api_key=api_key, base_url=base_url)
+        self._connection = Connection(base_url)
+        self.speech = Speech(api_key=api_key, base_url=base_url, connection=self._connection)
+        self.transcriptions = Transcriptions(api_key=api_key, base_url=base_url, connection=self._connection)
+
+    def connect(self):
+        """Preconnect before the first utterance; keep the API connection warm until close()."""
+        self._connection.connect()
+        return self
+
+    def close(self):
+        """Stop connection heartbeats and release this client's HTTP pool."""
+        self._connection.close()
+
+    def __enter__(self):
+        return self.connect()
+
+    def __exit__(self, *args):
+        self.close()

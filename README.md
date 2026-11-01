@@ -7,10 +7,10 @@ Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk
 ## Install
 
 ```bash
-python -m pip install giggy==0.2.0
+python -m pip install giggy==0.2.1
 ```
 
-Version 0.2.0 provides the current WebSocket live transport. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
+Version 0.2.1 retains the current WebSocket live transport and adds managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
 
 Choose another integration in the [developer tool guide](https://giggy.ai/docs/speech-api#api-developer-tools): [JavaScript/TypeScript](https://github.com/giggy-ai/giggy-js), [Pipecat TTS/live STT](https://github.com/giggy-ai/pipecat-giggy), [n8n TTS](https://github.com/giggy-ai/n8n-nodes-giggy), or [MCP speech/transcription tools](https://github.com/giggy-ai/giggy-mcp). For executable recording and TTS walkthroughs, use [giggy-examples](https://github.com/giggy-ai/giggy-examples).
 
@@ -28,6 +28,25 @@ Requires Python 3.10 or newer. Create a Giggy API key in your Giggy account. The
 export GIGGY_API_KEY="giggy_sk_..."
 export GIGGY_VOICE_ID="your-voice-uuid"
 ```
+
+## Keep a speech session connected
+
+Use one client for the session and connect during application startup, before the first utterance:
+
+```python
+with Giggy(api_key=os.environ["GIGGY_API_KEY"]) as giggy:
+    # The connection is now established. Handle utterances using this same client.
+    with giggy.speech.stream(text="Hello.", voice_id=os.environ["GIGGY_VOICE_ID"]) as audio:
+        first_audio = audio.read(4096)
+```
+
+Alternatively, call `giggy.connect()` and close it in `finally` with `giggy.close()`.
+Construction itself performs no network I/O. All HTTP calls share the client's connection pool,
+with 60-second idle retention. Once connected, credential-free health GETs run every 20 seconds
+until close; they create no generations, spend no credits and do not warm the model.
+Failed health checks are attempted again at the next interval; paid speech/upload requests are
+never automatically replayed. Network changes can still force reconnection. Warm HTTP does not
+pre-open a live STT WebSocket or guarantee model latency. Close live STT contexts separately.
 
 ## Generate speech
 
