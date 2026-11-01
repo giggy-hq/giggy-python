@@ -57,6 +57,7 @@ class Connection:
         self._thread = None
         self._closed = False
         self.warm_failures = 0
+        self.warm_checks = 0
 
     def open(self, request, timeout=120):
         if self._closed:
@@ -86,7 +87,8 @@ class Connection:
                     continue
                 response.raise_for_status()
                 self.health_url = url
-                return
+            self.warm_checks += 1
+            return
 
     def connect(self):
         with self._lock:

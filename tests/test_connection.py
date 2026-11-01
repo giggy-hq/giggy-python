@@ -73,12 +73,16 @@ class ConnectionTests(unittest.TestCase):
         with patch("giggy._connection.HEARTBEAT_SECONDS", 0.04):
             self.client.connect()
             deadline = time.monotonic() + 2
-            while len(self.requests) < 3 and time.monotonic() < deadline:
+            while self.client._connection.warm_checks < 3 and time.monotonic() < deadline:
                 time.sleep(.01)
-            self.assertGreaterEqual(len(self.requests), 3)
+            self.assertGreaterEqual(self.client._connection.warm_checks, 3)
+            warm_ports = {r[2] for r in self.requests}
+            self.assertEqual(len(warm_ports), 1)
             with self.client.speech.stream(text="hello", voice_id="voice") as body:
                 self.assertEqual(body.read(), b"pcm!")
-            self.assertEqual(len({r[2] for r in self.requests}), 1)
+            # A heartbeat can overlap a response, legitimately using another
+            # HTTP/1.1 socket. The paid POST itself must use the warmed socket.
+            self.assertIn(next(r[2] for r in self.requests if r[0] == 'POST'), warm_ports)
             self.client.close()
             count = len(self.requests)
             time.sleep(.12)
