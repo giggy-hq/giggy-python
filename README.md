@@ -79,7 +79,7 @@ Streaming requests do not send an idempotency header. The SDK has no automatic r
 
 ## Transcribe a recording in one SDK call
 
-Prepare a WAV file with signed PCM16, mono, 16 kHz audio. Batch is free for 0.5–60 seconds; Fast accepts 0.5 seconds–12 hours and uses credits. The SDK reads the WAV in bounded chunks instead of loading the whole recording into memory.
+Prepare a WAV file with signed PCM16, mono, 16 kHz audio. Batch and Fast both accept 0.5 seconds–12 hours and use credits. Batch costs less and waits at the lowest queue priority; see [pricing](https://giggy.ai/pricing). The SDK reads the WAV in bounded chunks instead of loading the whole recording into memory.
 
 ```python
 import os
@@ -100,7 +100,7 @@ ffmpeg -i input.mp3 -ac 1 -ar 16000 -c:a pcm_s16le recording.wav
 ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=noprint_wrappers=1 recording.wav
 ```
 
-Check that `ffprobe` reports `pcm_s16le`, `16000`, and `1`. Use a 0.5–60 second file for Batch. If the server rejects the upload, check the WAV format and duration first; a file renamed `.wav` is not converted. Keep the input recording and the returned generation UUID until the result has been verified.
+Check that `ffprobe` reports `pcm_s16le`, `16000`, and `1`. Use a 0.5 second–12 hour file. If the server rejects the upload, check the WAV format and duration first; a file renamed `.wav` is not converted. Keep the input recording and the returned generation UUID until the result has been verified.
 
 ## Stream transcript revisions from an uploaded WAV
 
@@ -185,7 +185,7 @@ Each frame is at most 32,000 bytes. Await each local socket send before incremen
 
 ## Transcription method reference
 
-All methods belong to `giggy.transcriptions`. SDK defaults select free Batch; the REST endpoint defaults to paid Fast.
+All methods belong to `giggy.transcriptions`. SDK defaults select Batch, the lowest-cost mode; the REST endpoint defaults to Fast. Both use credits.
 
 | Method | Inputs and defaults | Returns |
 | --- | --- | --- |
