@@ -2,7 +2,7 @@
 
 Official Python SDK for Giggy text-to-speech, recorded-audio speech-to-text and short live microphone transcription sessions.
 
-Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk-call), [uploaded-WAV transcript revisions](#stream-transcript-revisions-from-an-uploaded-wav), or [live microphone capture](#live-microphone-pcm-session). Uploaded-recording Streaming and live microphone Streaming use different input contracts. Live input is PCM16 mono 16 kHz, 0.5–30 seconds per session.
+Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk-call), [uploaded-WAV transcript revisions](#stream-transcript-revisions-from-an-uploaded-wav), or [live microphone capture](#live-microphone-pcm-session). Uploaded-recording Streaming and live microphone Streaming use different input contracts. Live input is PCM16 mono 16 kHz. The paid direct API accepts 0.5 seconds–12 hours, while the SDK live helper defaults to a 150-second deadline. Browser previews and Pipecat utterances have separate 30-second limits; these limits are not interchangeable.
 
 ## Install
 
@@ -31,9 +31,12 @@ export GIGGY_VOICE_ID="your-voice-uuid"
 
 ## Keep a speech session connected
 
-Use one client for the session and connect during application startup, before the first utterance:
+Use one client for the session and connect during application startup, before the first utterance. The speech.stream example below performs paid Streaming synthesis; connecting the client alone does not authorize running it:
 
 ```python
+import os
+from giggy import Giggy
+
 with Giggy(api_key=os.environ["GIGGY_API_KEY"]) as giggy:
     # The connection is now established. Handle utterances using this same client.
     with giggy.speech.stream(text="Hello.", voice_id=os.environ["GIGGY_VOICE_ID"]) as audio:
@@ -59,6 +62,7 @@ giggy = Giggy(api_key=os.environ["GIGGY_API_KEY"])
 audio = giggy.speech.create(
     text="Hello from Giggy.",
     voice_id=os.environ["GIGGY_VOICE_ID"],
+    mode="batch",
 )
 Path("speech.mp3").write_bytes(audio)
 ```
@@ -222,6 +226,6 @@ OpenAI-compatible **TTS** uses `https://api.giggy.ai/v1/audio/speech`. Keep the 
 
 HTTP failures raise `GiggyAPIError` with status and raw response body. Invalid parameters raise `ValueError`. Deadline expiry raises `TimeoutError`; malformed responses, unavailable results and durable failed/cancelled/admission_failed operations raise `RuntimeError`. Avoid logging live input tokens or signed URLs.
 
-When migrating from AssemblyAI, replace `transcriber.transcribe(audio)` with `giggy.transcriptions.transcribe(wav_path)` and `transcript.text` with `result["text"]`. Convert MP3/video/URL inputs locally to PCM16 mono 16 kHz WAV before submitting. Speaker labels, word times, confidence, subtitle exports and speech-analysis options have no equivalent in this transcript contract; remove those options and explain the difference to your application users. Map provisional turn text to cumulative `transcript_chunk` revisions, and explicitly finish each live input within Giggy's 30-second audio/35-second readiness limit.
+When migrating from AssemblyAI, replace `transcriber.transcribe(audio)` with `giggy.transcriptions.transcribe(wav_path)` and `transcript.text` with `result["text"]`. Convert MP3/video/URL inputs locally to PCM16 mono 16 kHz WAV before submitting. Speaker labels, word times, confidence, subtitle exports and speech-analysis options have no equivalent in this transcript contract; remove those options and explain the difference to your application users. Map provisional turn text to cumulative `transcript_chunk` revisions, and explicitly finish live input within the configured SDK deadline. The default live timeout is 150 seconds; the direct API's 12-hour audio ceiling does not extend that deadline.
 
 For complete commands and recording-to-text applications, see the [Python recording walkthrough](https://github.com/giggy-ai/giggy-examples/tree/main/python/basic-tts#transcribe-a-recording) and [framework STT guide](https://github.com/giggy-ai/giggy-examples#stt-in-voice-agent-frameworks).
