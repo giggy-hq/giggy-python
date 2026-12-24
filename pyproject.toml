@@ -23,8 +23,8 @@ dependencies = ["websockets>=15,<17", "httpx>=0.27,<1"]
 
 [project.urls]
 Documentation = "https://giggy.ai/docs/speech-api"
-Repository = "https://github.com/giggy-ai/giggy-python"
-Issues = "https://github.com/giggy-ai/giggy-python/issues"
+Repository = "https://github.com/giggy-hq/giggy-python"
+Issues = "https://github.com/giggy-hq/giggy-python/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/giggy"]
