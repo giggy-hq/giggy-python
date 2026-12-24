@@ -1,5 +1,7 @@
 # Giggy Python SDK
 
+[Giggy](https://giggy.ai) · [Text to Speech](https://giggy.ai/text-to-speech) · [Speech to Text](https://giggy.ai/speech-to-text) · [Voice Library](https://giggy.ai/voice-library) · [Voice Cloning](https://giggy.ai/voice-cloning) · [OpenAI TTS Alternative](https://giggy.ai/compare/openai-tts-alternative) · [Pricing](https://giggy.ai/pricing)
+
 Official Python SDK for Giggy text-to-speech, recorded-audio speech-to-text and short live microphone transcription sessions.
 
 Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk-call), [uploaded-WAV transcript revisions](#stream-transcript-revisions-from-an-uploaded-wav), or [live microphone capture](#live-microphone-pcm-session). Uploaded-recording Streaming and live microphone Streaming use different input contracts. Live input is PCM16 mono 16 kHz. The paid direct API accepts 0.5 seconds–12 hours, while the SDK live helper defaults to a 150-second deadline. Browser previews and Pipecat utterances have separate 30-second limits; these limits are not interchangeable.
@@ -7,10 +9,10 @@ Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk
 ## Install
 
 ```bash
-python -m pip install giggy==0.2.1
+python -m pip install giggy==0.2.2
 ```
 
-Version 0.2.1 retains the current WebSocket live transport and adds managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
+Version 0.2.2 retains the current WebSocket live transport and managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
 
 Choose another integration in the [developer tool guide](https://giggy.ai/docs/speech-api#api-developer-tools): [JavaScript/TypeScript](https://github.com/giggy-hq/giggy-js), [Pipecat TTS/live STT](https://github.com/giggy-hq/pipecat-giggy), [n8n TTS](https://github.com/giggy-hq/n8n-nodes-giggy), or [MCP speech/transcription tools](https://github.com/giggy-hq/giggy-mcp). For executable recording and TTS walkthroughs, use [giggy-examples](https://github.com/giggy-hq/giggy-examples).
 
