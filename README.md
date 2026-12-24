@@ -12,12 +12,12 @@ python -m pip install giggy==0.2.1
 
 Version 0.2.1 retains the current WebSocket live transport and adds managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
 
-Choose another integration in the [developer tool guide](https://giggy.ai/docs/speech-api#api-developer-tools): [JavaScript/TypeScript](https://github.com/giggy-ai/giggy-js), [Pipecat TTS/live STT](https://github.com/giggy-ai/pipecat-giggy), [n8n TTS](https://github.com/giggy-ai/n8n-nodes-giggy), or [MCP speech/transcription tools](https://github.com/giggy-ai/giggy-mcp). For executable recording and TTS walkthroughs, use [giggy-examples](https://github.com/giggy-ai/giggy-examples).
+Choose another integration in the [developer tool guide](https://giggy.ai/docs/speech-api#api-developer-tools): [JavaScript/TypeScript](https://github.com/giggy-hq/giggy-js), [Pipecat TTS/live STT](https://github.com/giggy-hq/pipecat-giggy), [n8n TTS](https://github.com/giggy-hq/n8n-nodes-giggy), or [MCP speech/transcription tools](https://github.com/giggy-hq/giggy-mcp). For executable recording and TTS walkthroughs, use [giggy-examples](https://github.com/giggy-hq/giggy-examples).
 
 ## Install from source
 
 ```bash
-git clone https://github.com/giggy-ai/giggy-python.git
+git clone https://github.com/giggy-hq/giggy-python.git
 cd giggy-python
 python -m pip install .
 ```
@@ -183,9 +183,9 @@ Each frame is at most 32,000 bytes. Await each local socket send before incremen
 
 ## Related resources
 
-- [JavaScript/TypeScript SDK](https://github.com/giggy-ai/giggy-js)
-- [Runnable integration examples](https://github.com/giggy-ai/giggy-examples)
-- [Giggy MCP](https://github.com/giggy-ai/giggy-mcp)
+- [JavaScript/TypeScript SDK](https://github.com/giggy-hq/giggy-js)
+- [Runnable integration examples](https://github.com/giggy-hq/giggy-examples)
+- [Giggy MCP](https://github.com/giggy-hq/giggy-mcp)
 
 ## Transcription method reference
 
@@ -210,7 +210,7 @@ These pairs are annotated with the exported `TranscriptionEvent` union and `Micr
 
 ### Migrating OpenAI speech and transcription
 
-OpenAI-compatible **TTS** uses `https://api.giggy.ai/v1/audio/speech`. Keep the OpenAI speech client, point its base URL to `https://api.giggy.ai/v1`, use your Giggy API key, set `model="giggyspeech"`, and use a Giggy voice UUID. Choose a supported response format and disable automatic synthesis retries. See the [existing OpenAI-client example](https://github.com/giggy-ai/giggy-examples/tree/main/node/openai-compatible).
+OpenAI-compatible **TTS** uses `https://api.giggy.ai/v1/audio/speech`. Keep the OpenAI speech client, point its base URL to `https://api.giggy.ai/v1`, use your Giggy API key, set `model="giggyspeech"`, and use a Giggy voice UUID. Choose a supported response format and disable automatic synthesis retries. See the [existing OpenAI-client example](https://github.com/giggy-hq/giggy-examples/tree/main/node/openai-compatible).
 
 **STT is a separate contract.** Replace an OpenAI `audio.transcriptions.create(...)` call with `giggy.transcriptions.transcribe("recording.wav", mode="batch")` and consume `result["text"]`. A base-URL change alone does not migrate STT: Giggy's REST input is raw WAV with `xi-api-key`, rather than an OpenAI multipart upload, and its Batch/Fast admission returns a generation UUID before the final transcript. The SDK handles that existing lifecycle. SDK transcription defaults to Batch; raw REST defaults to paid Fast. Convert input locally to PCM16 mono 16 kHz WAV, and remove unsupported transcription options rather than inventing equivalent fields.
 
@@ -228,4 +228,4 @@ HTTP failures raise `GiggyAPIError` with status and raw response body. Invalid p
 
 When migrating from AssemblyAI, replace `transcriber.transcribe(audio)` with `giggy.transcriptions.transcribe(wav_path)` and `transcript.text` with `result["text"]`. Convert MP3/video/URL inputs locally to PCM16 mono 16 kHz WAV before submitting. Speaker labels, word times, confidence, subtitle exports and speech-analysis options have no equivalent in this transcript contract; remove those options and explain the difference to your application users. Map provisional turn text to cumulative `transcript_chunk` revisions, and explicitly finish live input within the configured SDK deadline. The default live timeout is 150 seconds; the direct API's 12-hour audio ceiling does not extend that deadline.
 
-For complete commands and recording-to-text applications, see the [Python recording walkthrough](https://github.com/giggy-ai/giggy-examples/tree/main/python/basic-tts#transcribe-a-recording) and [framework STT guide](https://github.com/giggy-ai/giggy-examples#stt-in-voice-agent-frameworks).
+For complete commands and recording-to-text applications, see the [Python recording walkthrough](https://github.com/giggy-hq/giggy-examples/tree/main/python/basic-tts#transcribe-a-recording) and [framework STT guide](https://github.com/giggy-hq/giggy-examples#stt-in-voice-agent-frameworks).
