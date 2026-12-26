@@ -9,10 +9,10 @@ Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk
 ## Install
 
 ```bash
-python -m pip install giggy==0.2.2
+python -m pip install giggy==0.2.3
 ```
 
-Version 0.2.2 retains the current WebSocket live transport and managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
+Version 0.2.3 retains the current WebSocket live transport and managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
 
 Choose another integration in the [developer tool guide](https://giggy.ai/docs/speech-api#api-developer-tools): [JavaScript/TypeScript](https://github.com/giggy-hq/giggy-js), [Pipecat TTS/live STT](https://github.com/giggy-hq/pipecat-giggy), [n8n TTS](https://github.com/giggy-hq/n8n-nodes-giggy), or [MCP speech/transcription tools](https://github.com/giggy-hq/giggy-mcp). For executable recording and TTS walkthroughs, use [giggy-examples](https://github.com/giggy-hq/giggy-examples).
 
@@ -214,7 +214,7 @@ These pairs are annotated with the exported `TranscriptionEvent` union and `Micr
 
 OpenAI-compatible **TTS** uses `https://api.giggy.ai/v1/audio/speech`. Keep the OpenAI speech client, point its base URL to `https://api.giggy.ai/v1`, use your Giggy API key, set `model="giggyspeech"`, and use a Giggy voice UUID. Choose a supported response format and disable automatic synthesis retries. See the [existing OpenAI-client example](https://github.com/giggy-hq/giggy-examples/tree/main/node/openai-compatible).
 
-**STT is a separate contract.** Replace an OpenAI `audio.transcriptions.create(...)` call with `giggy.transcriptions.transcribe("recording.wav", mode="batch")` and consume `result["text"]`. A base-URL change alone does not migrate STT: Giggy's REST input is raw WAV with `xi-api-key`, rather than an OpenAI multipart upload, and its Batch/Fast admission returns a generation UUID before the final transcript. The SDK handles that existing lifecycle. SDK transcription defaults to Batch; raw REST defaults to paid Fast. Convert input locally to PCM16 mono 16 kHz WAV, and remove unsupported transcription options rather than inventing equivalent fields.
+**STT is a separate contract.** Replace an OpenAI `audio.transcriptions.create(...)` call with `giggy.transcriptions.transcribe("recording.wav", mode="batch")` and consume `result["text"]`. A base-URL change alone does not migrate STT: Giggy's REST input is raw WAV with `xi-api-key`, rather than an OpenAI multipart upload, and its Batch/Fast admission returns a generation UUID before the final transcript. The SDK handles that existing lifecycle. SDK transcription defaults to Batch; raw REST defaults to Fast. Both use credits. Convert input locally to PCM16 mono 16 kHz WAV, and remove unsupported transcription options rather than inventing equivalent fields.
 
 | Symptom | Action |
 | --- | --- |
