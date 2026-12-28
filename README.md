@@ -9,10 +9,10 @@ Start with [one-call recording transcription](#transcribe-a-recording-in-one-sdk
 ## Install
 
 ```bash
-python -m pip install giggy==0.2.3
+python -m pip install giggy==0.2.4
 ```
 
-Version 0.2.3 retains the current WebSocket live transport and managed HTTP connections. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
+Version 0.2.4 retains the current WebSocket live transport and managed HTTP connections. Upgrade from any earlier version if you use Batch or Fast speech; see the changelog. Version 0.1.3 retains its earlier live transport; existing applications can upgrade deliberately while legacy endpoints remain supported.
 
 Choose another integration in the [developer tool guide](https://giggy.ai/docs/speech-api#api-developer-tools): [JavaScript/TypeScript](https://github.com/giggy-hq/giggy-js), [Pipecat TTS/live STT](https://github.com/giggy-hq/pipecat-giggy), [n8n TTS](https://github.com/giggy-hq/n8n-nodes-giggy), or [MCP speech/transcription tools](https://github.com/giggy-hq/giggy-mcp). For executable recording and TTS walkthroughs, use [giggy-examples](https://github.com/giggy-hq/giggy-examples).
 

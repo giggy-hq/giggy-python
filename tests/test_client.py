@@ -5,6 +5,8 @@ from io import BytesIO
 from unittest.mock import patch, MagicMock
 from urllib.error import HTTPError
 
+import httpx
+
 from giggy import Giggy, GiggyAPIError
 
 
@@ -70,6 +72,72 @@ class GiggyClientTests(unittest.TestCase):
                 self.client.speech.create(text="hello", voice_id="voice")
         self.assertEqual(raised.exception.status_code, 400)
         self.assertIn("invalid", raised.exception.body)
+
+    def _use_responses(self, *responses):
+        """Answer real httpx requests in order and record what was sent."""
+        sent, pending = [], list(responses)
+
+        def handle(request):
+            sent.append(request)
+            return pending.pop(0)
+
+        connection = self.client.speech._connection
+        connection.client.close()
+        connection.client = httpx.Client(transport=httpx.MockTransport(handle), follow_redirects=False)
+        self.addCleanup(connection.client.close)
+        return sent
+
+    @staticmethod
+    def _redirect(location):
+        headers = {"request-id": "generation-1"}
+        if location is not None:
+            headers["location"] = location
+        return httpx.Response(303, headers=headers)
+
+    def test_redirected_audio_is_downloaded_without_the_api_key(self):
+        url = "https://storage.example/audio.mp3?X-Amz-Signature=a%2Fb"
+        for mode in ("batch", "fast"):
+            with self.subTest(mode=mode):
+                sent = self._use_responses(self._redirect(url), httpx.Response(200, content=b"audio"))
+                audio = self.client.speech.create(text="hello", voice_id="voice", mode=mode)
+                self.assertEqual(audio, b"audio")
+                self.assertEqual([r.method for r in sent], ["POST", "GET"])
+                self.assertEqual(sent[0].headers["xi-api-key"], "test-key")
+                self.assertEqual(str(sent[1].url), url)
+                self.assertNotIn("test-key", str(sent[1].headers.raw))
+                self.assertNotIn("idempotency-key", sent[1].headers)
+                self.assertEqual(sent[1].read(), b"")
+
+    def test_direct_audio_needs_no_second_request(self):
+        sent = self._use_responses(httpx.Response(200, content=b"audio"))
+        self.assertEqual(self.client.speech.create(text="hello", voice_id="voice"), b"audio")
+        self.assertEqual(len(sent), 1)
+
+    def test_unsafe_audio_urls_are_refused_without_requesting_them(self):
+        for location in ("http://storage.example/a", "//storage.example/a", "/a", "file:///a", "https://", "", None):
+            with self.subTest(location=location):
+                sent = self._use_responses(self._redirect(location))
+                with self.assertRaisesRegex(RuntimeError, r"invalid audio URL \(request generation-1\)"):
+                    self.client.speech.create(text="hello", voice_id="voice")
+                self.assertEqual(len(sent), 1)
+
+    def test_failed_or_repeated_redirect_download_hides_the_signed_url(self):
+        url = "https://storage.example/a?sig=secret"
+        for response in (httpx.Response(403), httpx.Response(302, headers={"location": "https://other.example"})):
+            with self.subTest(status=response.status_code):
+                sent = self._use_responses(self._redirect(url), response)
+                with self.assertRaisesRegex(RuntimeError, f"HTTP {response.status_code}") as raised:
+                    self.client.speech.create(text="hello", voice_id="voice")
+                self.assertNotIn("secret", str(raised.exception))
+                self.assertEqual(len(sent), 2)
+
+    def test_streaming_does_not_follow_a_redirect(self):
+        sent = self._use_responses(self._redirect("https://storage.example/a"))
+        with self.assertRaises(GiggyAPIError) as raised:
+            with self.client.speech.stream(text="hello", voice_id="voice"):
+                pass
+        self.assertEqual(raised.exception.status_code, 303)
+        self.assertEqual(len(sent), 1)
 
     def test_transcription_submission_streams_wav_and_maps_options(self):
         from pathlib import Path

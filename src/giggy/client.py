@@ -93,8 +93,25 @@ class Speech:
         try:
             return self._connection.open(request, timeout=120)
         except HTTPError as error:
+            if error.code == 303 and mode != "streaming":
+                return self._download(error)
             body = error.read().decode("utf-8", errors="replace")
             raise GiggyAPIError(error.code, body) from error
+
+    def _download(self, redirect: HTTPError):
+        # Batch and Fast answer 303 with a signed storage URL. That host must
+        # never receive the API key, so this request carries none of our headers.
+        location = redirect.headers.get("location") or ""
+        request_id = redirect.headers.get("request-id") or "unknown"
+        if not location.lower().startswith("https://") or not urlsplit(location).hostname:
+            raise RuntimeError(f"Giggy returned an invalid audio URL (request {request_id})")
+        try:
+            return self._connection.open(Request(location), timeout=120)
+        except HTTPError as error:
+            # The signed URL grants access to the audio, so keep it out of errors.
+            raise RuntimeError(
+                f"Giggy audio download returned HTTP {error.code} (request {request_id})"
+            ) from None
 
     def create(
         self,
