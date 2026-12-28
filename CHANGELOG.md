@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- Fix `speech.create()` for Batch and Fast. The API answers with a redirect to the finished audio, which versions 0.2.1 to 0.2.3 rejected. Versions 0.2.0 and earlier followed it and sent the API key to the storage host that serves the audio.
+- Download the audio in a separate request that never carries the API key, and refuse audio URLs that are not HTTPS.
+
 ## 0.2.3 — 2026-12-25
 
 - Correct the README: Batch and Fast transcription both use credits and accept recordings from 0.5 seconds to 12 hours.
